@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaperTrader Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="app">
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="logo">P</span>
+      <span>PaperTrader Pro</span>
+    </div>
+    <div class="nav-status">
+      <span class="status-dot connected" id="connection-status"></span>
+      <span class="nav-clock" id="clock"></span>
+    </div>
+    <div class="nav-actions">
+      <button class="btn btn-secondary btn-sm" onclick="resetPortfolio()">Reset</button>
+    </div>
+  </nav>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <!-- Account Summary -->
+      <div class="card">
+        <div class="card-header"><h3>Account</h3><span class="badge">Paper</span></div>
+        <div class="stat-grid">
+          <div class="stat-item">
+            <div class="label">Equity</div>
+            <div class="value neutral" id="equity">$100,000.00</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">Cash</div>
+            <div class="value neutral" id="cash">$100,000.00</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">P&amp;L</div>
+            <div class="value" id="pnl">$0.00</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">Return</div>
+            <div class="value" id="return-pct">0.00%</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">Buying Power</div>
+            <div class="value neutral" id="buying-power">$100,000.00</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">Drawdown</div>
+            <div class="value negative" id="drawdown">0.00%</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">Positions</div>
+            <div class="value neutral" id="position-count">0</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">Trades</div>
+            <div class="value neutral" id="total-trades">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Performance -->
+      <div class="card">
+        <div class="card-header"><h3>Performance</h3></div>
+        <div class="stat-grid">
+          <div class="stat-item">
+            <div class="label">Sharpe</div>
+            <div class="value neutral" id="sharpe">0.00</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">Sortino</div>
+            <div class="value neutral" id="sortino">0.00</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">Win Rate</div>
+            <div class="value neutral" id="winrate">0%</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">Profit Factor</div>
+            <div class="value neutral" id="profit-factor">0.00</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">CAGR</div>
+            <div class="value neutral" id="cagr">0%</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">Max DD</div>
+            <div class="value negative" id="maxdd">0%</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">Expectancy</div>
+            <div class="value neutral" id="expectancy">$0.00</div>
+          </div>
+          <div class="stat-item">
+            <div class="label">VaR 95%</div>
+            <div class="value neutral" id="var95">$0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto Trader -->
+      <div class="card auto-card">
+        <div class="card-header"><h3>Auto Trader</h3></div>
+        <div class="toggle-row">
+          <label class="toggle-switch">
+            <input type="checkbox" id="auto-toggle" checked onchange="toggleAutoTrade()">
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="toggle-label" id="auto-status">Disabled</span>
+        </div>
+        <div class="param-grid">
+          <div class="param-item">
+            <div class="plabel">Max Positions</div>
+            <div class="pvalue"><input type="number" id="max-pos" value="4" min="1" max="25" class="form-input" style="padding:1px 4px;font-size:12px;background:transparent;border:none;color:var(--text-primary);font-family:var(--font-mono);width:100%"></div>
+          </div>
+          <div class="param-item">
+            <div class="plabel">Size %</div>
+            <div class="pvalue"><input type="number" id="pos-size" value="8" min="1" max="50" class="form-input" style="padding:1px 4px;font-size:12px;background:transparent;border:none;color:var(--text-primary);font-family:var(--font-mono);width:100%"></div>
+          </div>
+          <div class="param-item">
+            <div class="plabel">Min Confidence</div>
+            <div class="pvalue"><input type="number" id="min-conf" value="0.25" min="0" max="1" step="0.05" class="form-input" style="padding:1px 4px;font-size:12px;background:transparent;border:none;color:var(--text-primary);font-family:var(--font-mono);width:100%"></div>
+          </div>
+          <div class="param-item">
+            <div class="plabel">Stop Loss %</div>
+            <div class="pvalue"><input type="number" id="stop-loss" value="7" min="1" max="30" class="form-input" style="padding:1px 4px;font-size:12px;background:transparent;border:none;color:var(--text-primary);font-family:var(--font-mono);width:100%"></div>
+          </div>
+          <div class="param-item">
+            <div class="plabel">Take Profit %</div>
+            <div class="pvalue"><input type="number" id="take-profit" value="14" min="1" max="100" class="form-input" style="padding:1px 4px;font-size:12px;background:transparent;border:none;color:var(--text-primary);font-family:var(--font-mono);width:100%"></div>
+          </div>
+          <div class="param-item" style="display:flex;align-items:flex-end;padding:4px 8px">
+            <button class="btn btn-primary btn-sm" onclick="applyAutoConfig()" style="width:100%">Apply</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Equity Chart -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Equity Curve</h3>
+          <div class="controls-row">
+            <select id="equity-timespan" class="form-select" onchange="rebuildEquityChart()">
+              <option value="all">All</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+              <option value="200">200</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-wrapper tall"><canvas id="equity-chart"></canvas></div>
+      </div>
+
+      <!-- Price Chart -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Price Chart</h3>
+          <div class="controls-row">
+            <select id="price-symbol" class="form-select"></select>
+            <select id="price-indicator" class="form-select" onchange="fetchPriceChart()">
+              <option value="none">None</option>
+              <option value="sma20">SMA 20</option>
+              <option value="sma50">SMA 50</option>
+              <option value="ema12">EMA 12</option>
+              <option value="bb">Bollinger Bands</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-wrapper"><canvas id="price-chart"></canvas></div>
+      </div>
+
+      <!-- Positions & Orders -->
+      <div class="col-2">
+        <div class="card">
+          <div class="card-header"><h3>Open Positions</h3><span class="badge" id="pos-badge">0</span></div>
+          <div class="table-wrap" style="max-height:200px;overflow-y:auto">
+            <table class="data-table" id="positions-table">
+              <thead><tr><th>Symbol</th><th>Qty</th><th>Avg Entry</th><th>Price</th><th>Mkt Value</th><th>Unrealized P&amp;L</th><th>Return</th></tr></thead>
+              <tbody id="positions-body"></tbody>
+            </table>
+          </div>
+          <div id="positions-empty" class="empty-state">No open positions</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>Open Orders</h3><span class="badge" id="orders-badge">0</span></div>
+          <div class="table-wrap" style="max-height:200px;overflow-y:auto">
+            <table class="data-table" id="orders-table">
+              <thead><tr><th>ID</th><th>Symbol</th><th>Type</th><th>Side</th><th>Qty</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="orders-body"></tbody>
+            </table>
+          </div>
+          <div id="orders-empty" class="empty-state">No open orders</div>
+        </div>
+      </div>
+
+      <!-- Order Form + Recent Trades -->
+      <div class="col-2">
+        <div class="card">
+          <div class="card-header"><h3>Place Order</h3></div>
+          <div class="order-form">
+            <div class="form-row">
+              <label>Symbol</label>
+              <select id="order-symbol" class="form-select"></select>
+            </div>
+            <div class="form-row">
+              <label>Side</label>
+              <select id="order-side" class="form-select">
+                <option value="BUY">Buy</option>
+                <option value="SELL">Sell</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Type</label>
+              <select id="order-type" class="form-select" onchange="toggleOrderFields()">
+                <option value="MARKET">Market</option>
+                <option value="LIMIT">Limit</option>
+                <option value="STOP">Stop</option>
+                <option value="STOP_LIMIT">Stop Limit</option>
+                <option value="TRAILING_STOP">Trailing Stop</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Quantity</label>
+              <input type="number" id="order-qty" value="10" min="1" class="form-input">
+            </div>
+            <div class="form-row" id="price-row" style="display:none">
+              <label>Price</label>
+              <input type="number" id="order-price" step="0.01" class="form-input">
+            </div>
+            <div class="form-row" id="stop-row" style="display:none">
+              <label>Stop Price</label>
+              <input type="number" id="order-stop" step="0.01" class="form-input">
+            </div>
+            <div class="form-row" id="trail-row" style="display:none">
+              <label>Trail %</label>
+              <input type="number" id="order-trail" value="1.0" step="0.1" class="form-input">
+            </div>
+            <div class="form-row">
+              <label>TIF</label>
+              <select id="order-tif" class="form-select">
+                <option value="GTC">GTC</option>
+                <option value="DAY">Day</option>
+                <option value="IOC">IOC</option>
+                <option value="FOK">FOK</option>
+              </select>
+            </div>
+            <div class="form-row full">
+              <button class="btn btn-primary" onclick="placeOrder()" style="width:100%">Place Order</button>
+              <span id="order-msg" class="order-msg"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>Recent Trades</h3><span class="badge" id="trades-badge">0</span></div>
+          <div class="table-wrap" style="max-height:200px;overflow-y:auto">
+            <table class="data-table" id="trades-table">
+              <thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Comm</th><th>P&amp;L</th></tr></thead>
+              <tbody id="trades-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Market Overview -->
+      <div class="card">
+        <div class="card-header"><h3>Market Overview</h3><span class="badge">Live</span></div>
+        <div class="table-wrap" style="max-height:260px;overflow-y:auto">
+          <table class="data-table" id="market-table">
+            <thead><tr><th>Symbol</th><th>Price</th><th>Chg</th><th>%Chg</th><th>Bid</th><th>Ask</th><th>Signal</th></tr></thead>
+            <tbody id="market-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Backtest -->
+      <div class="card">
+        <div class="card-header"><h3>Backtest</h3></div>
+        <div class="controls-row" style="margin-bottom:8px">
+          <select id="backtest-symbol" class="form-select"></select>
+          <button class="btn btn-primary btn-sm" onclick="runBacktest()">Run Backtest</button>
+          <button class="btn btn-secondary btn-sm" onclick="runMonteCarlo()">Monte Carlo</button>
+        </div>
+        <div id="backtest-results"></div>
+      </div>
+    </div>
+
+    <!-- Trade Log Panel (Right Side) -->
+    <div class="trade-log-panel">
+      <div class="trade-log-header">
+        <h3>Trade Log</h3>
+        <span class="trade-log-count" id="trade-log-count">0</span>
+      </div>
+      <div class="trade-log-body" id="trade-log-body">
+        <div class="trade-log-empty" id="trade-log-empty">
+          <div class="icon">&#x1F4C1;</div>
+          <div>No trades yet</div>
+          <div style="font-size:10px;margin-top:4px">Trades appear here in real-time</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
